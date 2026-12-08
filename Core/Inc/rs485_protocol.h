@@ -12,6 +12,7 @@ void RS485_Init(void);
 void RS485_Process(void);
 
 void RS485_SendFeedback(void);
+void RS485_SendImuFeedback(void);
 void RS485_SendPidFeedback(void);
 
 uint32_t RS485_GetLastCommandTime(void);

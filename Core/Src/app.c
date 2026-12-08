@@ -218,5 +218,6 @@ void App_Task(void)
          */
 
         RS485_SendFeedback();
+        RS485_SendImuFeedback();
     }
 }

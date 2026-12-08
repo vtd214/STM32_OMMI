@@ -1,0 +1,6 @@
+#ifndef IMU_ATTITUDE_H
+#define IMU_ATTITUDE_H
+
+void IMU_AttitudeTask(void);
+
+#endif

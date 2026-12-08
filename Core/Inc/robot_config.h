@@ -36,17 +36,17 @@
  * M4 = +1 motor sign
  */
 
-#define PWM_FF_M1_K              1034.0f
-#define PWM_FF_M1_OFFSET           13.2f
+#define PWM_FF_M1_K              1526.0f
+#define PWM_FF_M1_OFFSET           24.3f
 
-#define PWM_FF_M2_K              1034.0f
-#define PWM_FF_M2_OFFSET           13.2f
+#define PWM_FF_M2_K              1515.0f
+#define PWM_FF_M2_OFFSET           21.3f
 
-#define PWM_FF_M3_K              1034.0f
-#define PWM_FF_M3_OFFSET           13.2f
+#define PWM_FF_M3_K              1585.0f
+#define PWM_FF_M3_OFFSET           18.1f
 
-#define PWM_FF_M4_K              1034.0f
-#define PWM_FF_M4_OFFSET           13.2f
+#define PWM_FF_M4_K              1535.0f
+#define PWM_FF_M4_OFFSET           20.6f
 
 /* ================= CONTROL ================= */
 
@@ -164,6 +164,9 @@
 /* Wheel telemetry ~50 Hz */
 #define UART_FEEDBACK_PERIOD_MS    20U
 
+// imu
+#define UART_FEEDBACK_IMU       0x04U
+#define UART_FEEDBACK_IMU_SIZE   10U
 /* ================= WATCHDOG ================= */
 
 /*

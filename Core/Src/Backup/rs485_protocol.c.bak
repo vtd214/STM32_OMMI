@@ -455,8 +455,9 @@ void RS485_SendFeedback(void)
             60.0f /
             WHEEL_CIRCUMFERENCE_M;
 
+        /* UART Feedback V2: RPM x 10 */
         int16_t rpm_int =
-            SaturateInt16(rpm);
+            SaturateInt16(rpm * 10.0f);
 
         WriteInt16BE(
             &frame[3 + i * 2],

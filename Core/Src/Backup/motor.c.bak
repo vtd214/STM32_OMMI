@@ -851,7 +851,7 @@ void Motors_ControlUpdateAll(void)
             m->speed_mps,
             dt_s
         );
-
+        (void)pid_output;
         /* ================= FEEDFORWARD ================= */
 
         float ff_pwm = Motor_CalculateFeedforward(
@@ -862,10 +862,9 @@ void Motors_ControlUpdateAll(void)
         
 
         /* ================= TOTAL PWM ================= */
-        float pid_output_pwm = SpeedToPWM(pid_output);
-        float pwm_float =
-            ff_pwm + pid_output_pwm;
-
+        /* V3-A: Feedforward-only diagnostic */
+        float pid_output_pwm = 0.0f;
+        float pwm_float = ff_pwm + pid_output_pwm;
         int pwm_cmd = (int)pwm_float;
 
         /* ================= MINIMUM PWM ================= */

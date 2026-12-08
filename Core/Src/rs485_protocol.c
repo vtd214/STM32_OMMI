@@ -3,7 +3,7 @@
 #include "robot_config.h"
 #include "motor.h"
 #include "usart.h"
-
+#include "imu_attitude.h"
 #include <string.h>
 
 /* ================= RX BUFFER ================= */
@@ -485,7 +485,54 @@ void RS485_SendFeedback(void)
         debug_uart_tx_fail++;
     }
 }
+void RS485_SendImuFeedback(void)
+{
+    static uint32_t last_attempt_ms;
+    static uint32_t last_sent_timestamp_ms;
+    static uint8_t has_sent_sample;
 
+    const uint32_t now = HAL_GetTick();
+    if (now - last_attempt_ms < 40U)
+    {
+        return;
+    }
+
+    uint32_t timestamp_ms;
+    float gyro_z_rad_s;
+
+    if (IMU_GetLatestGyroZ(&timestamp_ms, &gyro_z_rad_s) == 0U)
+    {
+        return;
+    }
+
+    if (now - timestamp_ms > 50U ||
+        (has_sent_sample != 0U && timestamp_ms == last_sent_timestamp_ms))
+    {
+        return;
+    }
+
+    uint8_t frame[UART_FEEDBACK_IMU_SIZE] = {
+        UART_HEADER_1,
+        UART_HEADER_2,
+        UART_FEEDBACK_IMU
+    };
+
+    frame[3] = (uint8_t)(timestamp_ms >> 24);
+    frame[4] = (uint8_t)(timestamp_ms >> 16);
+    frame[5] = (uint8_t)(timestamp_ms >> 8);
+    frame[6] = (uint8_t)timestamp_ms;
+
+    WriteInt16BE(&frame[7], SaturateInt16(gyro_z_rad_s * 1000.0f));
+    frame[9] = CalculateCRC(frame, 9U);
+
+    last_attempt_ms = now;
+    if (HAL_UART_Transmit(&huart1, frame, sizeof(frame),
+                          UART_TX_TIMEOUT_MS) == HAL_OK)
+    {
+        last_sent_timestamp_ms = timestamp_ms;
+        has_sent_sample = 1U;
+    }
+}
 /* ================= PID FEEDBACK ================= */
 
 void RS485_SendPidFeedback(void)
