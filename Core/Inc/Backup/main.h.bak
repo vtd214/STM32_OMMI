@@ -71,6 +71,10 @@ void Error_Handler(void);
 #define LPWM_M3_GPIO_Port GPIOA
 #define RPWM_M3_Pin GPIO_PIN_3
 #define RPWM_M3_GPIO_Port GPIOA
+#define IMU_CS1_Pin GPIO_PIN_4
+#define IMU_CS1_GPIO_Port GPIOA
+#define IMU_CS2_Pin GPIO_PIN_0
+#define IMU_CS2_GPIO_Port GPIOB
 #define R_L_EN_M4_Pin GPIO_PIN_12
 #define R_L_EN_M4_GPIO_Port GPIOB
 #define RS485_DE_Pin GPIO_PIN_13
