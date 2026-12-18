@@ -4,6 +4,15 @@
 
 #include <stdint.h>
 
+/* Sensor frame, SI units. Consumer API; call from the main loop only.
+ * Timestamp allows the caller to check freshness. */
+typedef struct {
+    uint32_t timestamp_ms;
+    float accel_m_s2[3];
+    float gyro_rad_s[3];
+} IMU_CalibratedSample_t;
+
+uint8_t IMU_GetLatestCalibrated(IMU_CalibratedSample_t *out);
 void IMU_AttitudeTask(void);
 uint8_t IMU_GetLatestGyroZ(uint32_t *timestamp_ms, float *gyro_z_rad_s);
 

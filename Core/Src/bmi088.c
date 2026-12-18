@@ -5,6 +5,7 @@
 #include <math.h>
 #include <string.h>
 #include "imu_attitude.h"
+#include "tiv_swd_mailbox.h"
 
 #define BMI088_SPI_TIMEOUT_MS 20U
 #define BMI088_SPI_PAYLOAD_MAX 7U
@@ -240,6 +241,11 @@ HAL_StatusTypeDef BMI088_ReadData(BMI088_RawData_t *data)
 
         .timestamp_ms = HAL_GetTick()
     };
+
+    /* TIV SWD: publish only successful uncorrected SI measurements. */
+    const float tiv_accel[3] = {data->ax, data->ay, data->az};
+    const float tiv_gyro[3] = {data->gx, data->gy, data->gz};
+    tiv_swd_publish(data->timestamp_ms, tiv_accel, tiv_gyro);
 
     return HAL_OK;
 }
