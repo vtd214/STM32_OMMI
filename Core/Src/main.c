@@ -86,6 +86,12 @@ volatile uint8_t imu_id_ok = 0;
 /* New: BMI088 raw-data test */
 BMI088_RawData_t imu_data;
 volatile uint8_t imu_data_ok = 0;
+/*
+ * Clock source actually in use, readable over SWD (see SystemClock_Config):
+ * 0x48534531 'HSE1' = HSE 25 MHz -> PLL 32 MHz -> AHB/2 = 16 MHz
+ * 0x48534930 'HSI0' = fallback to the original HSI 16 MHz configuration
+ */
+volatile uint32_t tiv_clock_source = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -241,10 +247,52 @@ void SystemClock_Config(void)
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
+  /*
+   * Clock fix (feature/hse-clock-16mhz).
+   * On HSI with default trim the HAL tick measured 0.97832 ms per real ms
+   * (vs NTP-synced Pi clock over 122 s), i.e. the MCU ran ~2.2 % slow, which
+   * also skewed yaw integration, encoder speeds, the 10 ms loop and UART baud.
+   * Now: HSE 25 MHz -> PLL (M=25, N=192, P=6) = 32 MHz SYSCLK -> AHB/2.
+   * HCLK, PCLK1 and PCLK2 stay exactly 16 MHz as before, so timer/PWM/UART
+   * prescalers and SystemCoreClock-based settings are unchanged.
+   * If HSE does not start, fall back to the original HSI configuration
+   * instead of Error_Handler; tiv_clock_source records which path ran.
+   */
+
   /** Configure the main internal regulator output voltage
   */
   __HAL_RCC_PWR_CLK_ENABLE();
   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
+
+  /* ---- Preferred path: HSE 25 MHz -> PLL 32 MHz -> HCLK 16 MHz ---- */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLM = 25;   /* VCO in  = 1 MHz   */
+  RCC_OscInitStruct.PLL.PLLN = 192;  /* VCO out = 192 MHz */
+  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV6; /* SYSCLK = 32 MHz */
+  RCC_OscInitStruct.PLL.PLLQ = 4;    /* 48 MHz */
+
+  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) == HAL_OK)
+  {
+    RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                                |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+    RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+    RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV2;  /* HCLK 16 MHz */
+    RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;   /* 16 MHz */
+    RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;   /* 16 MHz */
+
+    if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) == HAL_OK)
+    {
+      tiv_clock_source = 0x48534531U; /* 'HSE1' */
+      return;
+    }
+  }
+
+  /* ---- Fallback: original HSI 16 MHz configuration ---- */
+  RCC_OscInitStruct = (RCC_OscInitTypeDef){0};
+  RCC_ClkInitStruct = (RCC_ClkInitTypeDef){0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
@@ -271,6 +319,7 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+  tiv_clock_source = 0x48534930U; /* 'HSI0' */
 }
 
 /* USER CODE BEGIN 4 */
