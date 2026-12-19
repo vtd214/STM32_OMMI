@@ -27,6 +27,11 @@
  * M1: Experimentally calibrated.
  * M2-M4: Provisional values based on M1.
  *
+ * 2026-12-19: all four K/offset refitted on the HSE clock (feature/hse-clock-16mhz)
+ * from a hung-wheel FF-only sweep 0.1-0.4 m/s (motor_sweep_hse_20261219_015546):
+ * PWM = K*v + offset fitted against measured speed. Old values: M1 1526/24.3,
+ * M2 1515/21.3, M3 1585/18.1, M4 1535/20.6.
+ *
  * PWM approximately = K * speed + offset
  *
  * Current configuration:
@@ -36,17 +41,17 @@
  * M4 = +1 motor sign
  */
 
-#define PWM_FF_M1_K              1526.0f
-#define PWM_FF_M1_OFFSET           24.3f
+#define PWM_FF_M1_K              1543.9f
+#define PWM_FF_M1_OFFSET           23.0f
 
-#define PWM_FF_M2_K              1515.0f
-#define PWM_FF_M2_OFFSET           21.3f
+#define PWM_FF_M2_K              1571.1f
+#define PWM_FF_M2_OFFSET           20.8f
 
-#define PWM_FF_M3_K              1585.0f
-#define PWM_FF_M3_OFFSET           18.1f
+#define PWM_FF_M3_K              1548.1f
+#define PWM_FF_M3_OFFSET           15.8f
 
-#define PWM_FF_M4_K              1535.0f
-#define PWM_FF_M4_OFFSET           20.6f
+#define PWM_FF_M4_K              1595.2f
+#define PWM_FF_M4_OFFSET           17.1f
 
 /* ================= CONTROL ================= */
 
@@ -115,11 +120,13 @@
  * Kinematic geometry:
  * Half wheelbase dimensions in meters.
  *
- * Verify these against the actual chassis.
+ * Measured 2026-12-19: wheelbase 0.34011 m, track 0.33569 m
+ * -> a = 0.170055 m, b = 0.167845 m (was 0.20/0.20). Must match base_x/base_y
+ * of pi_amr_controller on the Pi.
  */
 
-#define MECANUM_BASE_X_M          0.20f
-#define MECANUM_BASE_Y_M          0.20f
+#define MECANUM_BASE_X_M          0.170055f
+#define MECANUM_BASE_Y_M          0.167845f
 
 /* ================= PID ================= */
 
