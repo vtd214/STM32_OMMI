@@ -851,7 +851,7 @@ void Motors_ControlUpdateAll(void)
             m->speed_mps,
             dt_s
         );
-        (void)pid_output;
+
         /* ================= FEEDFORWARD ================= */
 
         float ff_pwm = Motor_CalculateFeedforward(
@@ -862,8 +862,14 @@ void Motors_ControlUpdateAll(void)
         
 
         /* ================= TOTAL PWM ================= */
+#if WHEEL_PID_ENABLE
+        /* FF + PI correction (gains and limits: robot_config.h). */
+        float pid_output_pwm = pid_output;
+#else
         /* V3-A: Feedforward-only diagnostic */
         float pid_output_pwm = 0.0f;
+        (void)pid_output;
+#endif
         float pwm_float = ff_pwm + pid_output_pwm;
         int pwm_cmd = (int)pwm_float;
 

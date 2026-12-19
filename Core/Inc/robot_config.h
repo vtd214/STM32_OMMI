@@ -131,19 +131,34 @@
 /* ================= PID ================= */
 
 /*
- * Current tested PID configuration.
+ * Wheel speed PI on top of the feedforward: PWM = FF(command) + PID.
+ * Units: error in m/s, output in PWM counts (0..999).
  *
- * Important:
- * PID output is a PWM correction.
- * Feedforward supplies most of the PWM.
+ * Gain choice (2026-12-19). FF slope is ~1550 PWM per m/s on every wheel.
+ * On the floor the rear wheels reached only 55-63 % of command under FF
+ * alone (c1 spin, 0.1 m/s), i.e. up to ~0.045 m/s error = ~70 PWM missing.
+ *  - KP 300 = 0.2 x FF slope: proportional loop gain 0.2, so the measured
+ *    speed filter (5-sample window + EMA, ~60 ms lag) cannot destabilise it,
+ *    and encoder quantisation noise (~0.002 m/s filtered) gives < 1 PWM.
+ *  - KI 3000: integral rate KI/FF ~ 2 s^-1, so a 70 PWM shortfall is closed
+ *    in ~0.5 s, still well below the motor/filter bandwidth (~10 rad/s).
+ *  - KD 0: the derivative of the quantised, filtered speed is only noise.
+ *  - Output clamp 250 PWM (25 % of range); the integral is clamped so that
+ *    KI x integral alone cannot exceed the output clamp.
+ * Runtime gains sent over UART CMD 0x02 are int16/1000 (max 32.767): do
+ * not use /set_wheel_pid with these gains, it would overwrite them.
+ * Previous values (unused, PID output was discarded): KP 1, KI 1, KD 0.05,
+ * integral limit 2.0.
  */
 
-#define PID_KP                    1.0f
-#define PID_KI                    1.0f
-#define PID_KD                    0.05f
+#define WHEEL_PID_ENABLE              1
 
-#define PID_INTEGRAL_LIMIT         2.0f
-#define PID_OUTPUT_LIMIT         250.0f
+#define PID_KP                    300.0f
+#define PID_KI                   3000.0f
+#define PID_KD                      0.0f
+
+#define PID_OUTPUT_LIMIT          250.0f
+#define PID_INTEGRAL_LIMIT  (PID_OUTPUT_LIMIT / PID_KI)
 
 /* ================= UART PROTOCOL ================= */
 
