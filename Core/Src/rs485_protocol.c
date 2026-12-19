@@ -511,6 +511,12 @@ void RS485_SendImuFeedback(void)
         return;
     }
 
+    /* Send the mean over the window, not the latest single sample. */
+    if (IMU_TakeGyroZMean(&gyro_z_rad_s) == 0U)
+    {
+        return;
+    }
+
     uint8_t frame[UART_FEEDBACK_IMU_SIZE] = {
         UART_HEADER_1,
         UART_HEADER_2,

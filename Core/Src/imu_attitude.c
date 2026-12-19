@@ -20,6 +20,11 @@ static volatile float imu_yaw_deg = 0.0f;
 static uint32_t latest_gyro_timestamp_ms;
 static float latest_gyro_z_rad_s;
 static uint8_t latest_gyro_valid;
+/* Sum of every calibrated 100 Hz gyro_z sample since the last RS485 0x04
+ * frame, so the frame carries the window mean instead of one sample (the
+ * single 1-in-4 sample aliased the stick-slip spin and under-read yaw ~11%). */
+static float gyro_z_window_sum;
+static uint32_t gyro_z_window_count;
 static IMU_CalibratedSample_t latest_calibrated;
 
 uint8_t IMU_GetLatestCalibrated(IMU_CalibratedSample_t *out)
@@ -43,6 +48,21 @@ uint8_t IMU_GetLatestGyroZ(uint32_t *timestamp_ms, float *gyro_z_rad_s)
     return 1U;
 }
 
+uint8_t IMU_TakeGyroZMean(float *gyro_z_mean_rad_s)
+{
+    if (latest_gyro_valid == 0U ||
+        gyro_z_mean_rad_s == NULL ||
+        gyro_z_window_count == 0U)
+    {
+        return 0U;
+    }
+
+    *gyro_z_mean_rad_s = gyro_z_window_sum / (float)gyro_z_window_count;
+    gyro_z_window_sum = 0.0f;
+    gyro_z_window_count = 0U;
+    return 1U;
+}
+
 void IMU_AttitudeTask(void)
 {
     static uint32_t last_poll_ms;
@@ -56,6 +76,8 @@ void IMU_AttitudeTask(void)
     {
         latest_gyro_valid = 0U;
         have_previous_sample = 0U;
+        gyro_z_window_sum = 0.0f;
+        gyro_z_window_count = 0U;
         return;
     }
 
@@ -71,6 +93,8 @@ void IMU_AttitudeTask(void)
     {
         latest_gyro_valid = 0U;
         have_previous_sample = 0U;
+        gyro_z_window_sum = 0.0f;
+        gyro_z_window_count = 0U;
         return;
     }
 
@@ -98,6 +122,8 @@ void IMU_AttitudeTask(void)
     latest_gyro_timestamp_ms = sample.timestamp_ms;
     latest_gyro_z_rad_s = gyro_z;
     latest_gyro_valid = 1U;
+    gyro_z_window_sum += gyro_z;
+    gyro_z_window_count++;
 
     if (have_previous_sample == 0U)
     {

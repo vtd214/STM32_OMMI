@@ -15,5 +15,7 @@ typedef struct {
 uint8_t IMU_GetLatestCalibrated(IMU_CalibratedSample_t *out);
 void IMU_AttitudeTask(void);
 uint8_t IMU_GetLatestGyroZ(uint32_t *timestamp_ms, float *gyro_z_rad_s);
+/* Mean of all gyro_z samples since the previous call; resets the window. */
+uint8_t IMU_TakeGyroZMean(float *gyro_z_mean_rad_s);
 
 #endif
